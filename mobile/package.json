@@ -1,0 +1,12 @@
+{
+  "name": "telefree-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor mobile wrapper for TeleFree (Android APK & iOS IPA)",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

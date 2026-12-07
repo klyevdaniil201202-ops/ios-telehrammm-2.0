@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-wallpaper="classic" data-animations="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TeleFree">
+  <title>TeleFree</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- Auth View -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg viewBox="0 0 512 512" width="72" height="72" aria-hidden="true">
+          <defs>
+            <linearGradient id="authGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#37aee2"/>
+              <stop offset="100%" stop-color="#1e96c8"/>
+            </linearGradient>
+          </defs>
+          <circle cx="256" cy="256" r="256" fill="url(#authGrad)"/>
+          <path d="M114 252.5l278.5-107.4c12.9-4.7 24.2 3.1 20 22.7l-47.4 223.4c-3.5 15.8-12.9 19.7-26.1 12.2l-72.2-53.2-34.8 33.5c-3.9 3.9-7.1 7.1-14.5 7.1l5.2-73.6 134-121.1c5.8-5.2-1.3-8.1-9-2.9l-165.6 104.3-71.4-22.3c-15.5-4.9-15.8-15.5 3.3-22.7z" fill="#fff"/>
+        </svg>
+      </div>
+      <h1>TeleFree</h1>
+      <p class="auth-subtitle">Мессенджер в стиле Telegram · NFT, +888, Звёзды</p>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active">Вход</button>
+        <button type="button" id="tab-register" class="auth-tab">Регистрация</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div id="register-name-wrap" class="field-group hidden">
+          <label for="auth-display-name">Ваше имя</label>
+          <input id="auth-display-name" type="text" placeholder="Например: Алексей" maxlength="80" autocomplete="name">
+        </div>
+        <div class="field-group">
+          <label for="auth-username">Юзернейм (@username)</label>
+          <input id="auth-username" type="text" placeholder="alex_99" required minlength="3" maxlength="32" autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label for="auth-password">Пароль</label>
+          <input id="auth-password" type="password" placeholder="Минимум 6 символов" required minlength="6" maxlength="128" autocomplete="current-password">
+        </div>
+
+        <details class="server-url-box" id="server-url-details">
+          <summary>Адрес сервера (для APK / IPA / удалённого хоста)</summary>
+          <div class="field-group" style="margin-top: 8px;">
+            <input id="auth-server-url" type="url" placeholder="https://your-host.trycloudflare.com">
+            <small class="hint">Оставьте пустым, если открыли сайт напрямую.</small>
+          </div>
+        </details>
+
+        <div id="auth-error" class="form-error hidden"></div>
+        <button type="submit" id="auth-submit" class="btn-primary">Войти</button>
+      </form>
+
+      <div id="ios-install-hint" class="ios-hint hidden">
+        <strong>Установить на iPhone бесплатно:</strong>
+        <span>Нажмите «Поделиться» (квадрат со стрелкой) в Safari и выберите «На экран „Домой“».</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Messenger App (Desktop 3-Pane + Mobile Tab App) -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Desktop Left Navigation Rail (Telegram Desktop style) -->
+    <nav id="desktop-rail" class="desktop-rail" aria-label="Папки и разделы">
+      <button type="button" id="rail-btn-menu" class="rail-btn" title="Меню">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <div class="rail-folders">
+        <button type="button" class="rail-folder active" data-folder="all" title="Все чаты">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v3l4.2-3H20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/></svg></span>
+          <span class="rail-lbl">Все</span>
+          <span class="rail-badge hidden" id="rbadge-all"></span>
+        </button>
+        <button type="button" class="rail-folder" data-folder="direct" title="Личные чаты">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 19.5c0-3.7 3.3-5.7 7.5-5.7s7.5 2 7.5 5.7v1h-15v-1z"/></svg></span>
+          <span class="rail-lbl">Личные</span>
+          <span class="rail-badge hidden" id="rbadge-direct"></span>
+        </button>
+        <button type="button" class="rail-folder" data-folder="group" title="Группы">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="9.2" cy="8.2" r="3.2"/><path d="M3 19c0-3.1 2.7-4.8 6.2-4.8S15.4 15.9 15.4 19v1H3v-1z"/><circle cx="17" cy="9.4" r="2.4" opacity=".8"/><path d="M16.5 14.5c2.5.4 4.2 1.8 4.2 4.5v1h-3.8" opacity=".8"/></svg></span>
+          <span class="rail-lbl">Группы</span>
+          <span class="rail-badge hidden" id="rbadge-group"></span>
+        </button>
+        <button type="button" class="rail-folder" data-folder="channel" title="Каналы">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M4 9v6h3.5l5.5 4V5L7.5 9H4zm12.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zm2.2-6.2l-1.1 1.5c1.6 1.2 2.6 2.8 2.6 4.7s-1 3.5-2.6 4.7l1.1 1.5c2-1.5 3.3-3.7 3.3-6.2s-1.3-4.7-3.3-6.2z"/></svg></span>
+          <span class="rail-lbl">Каналы</span>
+          <span class="rail-badge hidden" id="rbadge-channel"></span>
+        </button>
+      </div>
+
+      <div class="rail-bottom">
+        <button type="button" id="rail-btn-market" class="rail-folder" title="Маркет NFT, +888, Ники">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6.5 4h11L21 9.5 12 20 3 9.5 6.5 4z"/><path d="M3 9.5h18M12 20L8.8 9.5 10.2 4M12 20l3.2-10.5L13.8 4"/></svg></span>
+          <span class="rail-lbl">Маркет</span>
+        </button>
+        <button type="button" id="rail-btn-stars" class="rail-folder" title="Звёзды и Премиум">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M12 2.6l2.85 5.95 6.55.92-4.76 4.6 1.15 6.52L12 17.46l-5.79 3.13 1.15-6.52-4.76-4.6 6.55-.92L12 2.6z"/></svg></span>
+          <span class="rail-lbl">Звёзды</span>
+        </button>
+        <button type="button" id="rail-btn-settings" class="rail-folder" title="Настройки Telegram Desktop">
+          <span class="rail-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1.07H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="rail-lbl">Настр.</span>
+        </button>
+        <div id="rail-avatar" class="avatar avatar-sm rail-avatar" title="Мой профиль"></div>
+      </div>
+    </nav>
+
+    <!-- Left Sidebar (Chats / Mobile Contacts / Mobile Settings) -->
+    <aside id="sidebar" class="sidebar">
+      <header class="sidebar-header">
+        <button type="button" id="btn-menu" class="icon-btn ios-glass-pill mobile-only" title="Меню и профиль" aria-label="Меню">
+          <span class="ios-edit-lbl">Изм.</span>
+        </button>
+        <div class="mobile-ios-title mobile-only">
+          <span id="mobile-ios-title-text">Чаты</span>
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+          </svg>
+          <input id="global-search-input" type="search" placeholder="Поиск" autocomplete="off">
+          <button type="button" id="btn-clear-search" class="clear-search hidden" aria-label="Очистить">&times;</button>
+        </div>
+        <div class="sidebar-header-right">
+          <button type="button" id="btn-open-shop" class="icon-btn ios-glass-circle mobile-only" title="Маркет NFT, +888 и Звёзды" aria-label="Маркет NFT">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M12 21L8.5 9 10 3"/><path d="M12 21l3.5-12L14 3"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-new-chat" class="icon-btn ios-glass-circle" title="Создать группу или канал" aria-label="Новый чат">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Folder Tabs -->
+      <nav id="folder-tabs" class="folder-tabs mobile-only-flex">
+        <button type="button" class="folder-tab active" data-folder="all">Все чаты <span class="folder-badge hidden" id="fbadge-all"></span></button>
+        <button type="button" class="folder-tab" data-folder="direct">Личные <span class="folder-badge hidden" id="fbadge-direct"></span></button>
+        <button type="button" class="folder-tab" data-folder="group">Группы <span class="folder-badge hidden" id="fbadge-group"></span></button>
+        <button type="button" class="folder-tab" data-folder="channel">Каналы <span class="folder-badge hidden" id="fbadge-channel"></span></button>
+      </nav>
+
+      <!-- Stories Strip -->
+      <div id="stories-strip" class="stories-strip"></div>
+
+      <!-- Connection status bar -->
+      <div id="ws-status-bar" class="ws-status-bar hidden">Подключение к серверу...</div>
+
+      <!-- Sidebar Content Views (Chats / Contacts / News / Mobile Settings) -->
+      <div id="chat-list" class="chat-list" role="list"></div>
+      <div id="mobile-contacts-view" class="chat-list hidden"></div>
+      <div id="mobile-news-view" class="chat-list hidden"></div>
+      <div id="mobile-settings-view" class="chat-list hidden"></div>
+
+      <!-- Telegram Mobile Bottom Tab Bar (iOS 26 Dark Liquid Glass 1:1) -->
+      <nav id="mobile-tab-bar" class="mobile-tab-bar" aria-label="Мобильная навигация">
+        <button type="button" class="mob-tab" data-mtab="contacts">
+          <span class="mob-tab-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <circle cx="12" cy="9.5" r="3"/>
+              <path d="M6.8 18.4c1.3-2 3.1-3 5.2-3s3.9 1 5.2 3"/>
+            </svg>
+          </span>
+          <span class="mob-tab-lbl">Контакты</span>
+        </button>
+        <button type="button" class="mob-tab" data-mtab="news">
+          <span class="mob-tab-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+              <line x1="7" y1="9" x2="17" y2="9"/>
+              <line x1="7" y1="13" x2="17" y2="13"/>
+              <line x1="7" y1="16.5" x2="12" y2="16.5"/>
+            </svg>
+          </span>
+          <span class="mob-tab-lbl">Новости</span>
+        </button>
+        <button type="button" class="mob-tab active" data-mtab="chats">
+          <span class="mob-tab-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L5 19.5l1.2-3.9A7.3 7.3 0 0 1 5 11.5 7.5 7.5 0 0 1 12.5 4h1A7.5 7.5 0 0 1 21 11.5z"/>
+            </svg>
+            <span class="mob-tab-badge hidden" id="mob-unread-badge"></span>
+          </span>
+          <span class="mob-tab-lbl">Чаты</span>
+        </button>
+        <button type="button" class="mob-tab" data-mtab="settings">
+          <span class="mob-tab-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1.07H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span class="mob-tab-lbl">Настройки</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Drawer Menu -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="nav-drawer" class="nav-drawer">
+      <div class="drawer-profile" id="drawer-profile-banner">
+        <div class="drawer-profile-top">
+          <div id="drawer-avatar" class="avatar avatar-lg" style="cursor:pointer;"></div>
+          <div class="drawer-top-actions">
+            <button type="button" id="drawer-stars-chip" class="drawer-stars-chip" title="Баланс Звёзд">⭐ 0</button>
+            <button type="button" id="btn-theme-toggle" class="icon-btn theme-btn" title="Сменить тему" aria-label="Сменить тему">
+              <span id="theme-icon">🌙</span>
+            </button>
+          </div>
+        </div>
+        <div id="drawer-name" class="drawer-name"></div>
+        <div id="drawer-username" class="drawer-username"></div>
+      </div>
+      <div class="drawer-items">
+        <button type="button" class="drawer-item" id="menu-my-profile">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg></span><span>Мой профиль и NFT</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-new-group">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9.5" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.6-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.4"/><path d="M17 14.5c2.2.4 3.8 1.8 3.8 4.5"/></svg></span><span>Создать группу</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-new-channel">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 9v6h3.5l5.5 4V5L7.5 9H4z"/><path d="M16.5 8.5c1.4 1 2.2 2.2 2.2 3.5s-.8 2.5-2.2 3.5"/></svg></span><span>Создать канал</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-contacts">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M6.8 18.4c1.3-2 3.1-3 5.2-3s3.9 1 5.2 3"/></svg></span><span>Контакты</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-calls">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span>Звонки</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-saved">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v15.6l-7-4.4-7 4.4V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span><span>Избранное</span>
+        </button>
+        <div class="drawer-divider"></div>
+        <button type="button" class="drawer-item" id="menu-shop-nft">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6.5 4h11L21 9.5 12 20 3 9.5 6.5 4z"/><path d="M3 9.5h18"/></svg></span><span>Маркет: Каталог 125 NFT, +888</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-premium-stars">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 2.6 14.85 8.55 21.4 9.47 16.64 14.07 17.79 20.59 12 17.46 6.21 20.59 7.36 14.07 2.6 9.47 9.15 8.55 12 2.6"/></svg></span><span>Звёзды и Премиум</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-desktop-settings">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1.07H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Настройки</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-appearance">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="9.2" cy="9.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="9.2" r="1.2" fill="currentColor"/><circle cx="8.6" cy="14" r="1.2" fill="currentColor"/><circle cx="14.6" cy="14.2" r="1.5" fill="currentColor"/></svg></span><span>Оформление и анимации</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-profile">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span>Изменить профиль</span>
+        </button>
+        <button type="button" class="drawer-item" id="menu-install-guide">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><circle cx="12" cy="17.8" r="1" fill="currentColor"/></svg></span><span>Установка на ПК / iPhone / Android</span>
+        </button>
+        <button type="button" class="drawer-item danger" id="menu-logout">
+          <span class="drawer-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span>Выйти из аккаунта</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Chat Area -->
+    <main id="chat-pane" class="chat-pane">
+      <div id="empty-chat-state" class="empty-chat-state">
+        <div class="empty-pill">Выберите чат, чтобы начать общение, или откройте Маркет NFT</div>
+      </div>
+
+      <div id="active-chat-view" class="active-chat-view hidden">
+        <header id="chat-header" class="chat-header">
+          <button type="button" id="btn-back-mobile" class="icon-btn mobile-only" aria-label="Назад">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <div id="chat-header-clickable" class="chat-header-info">
+            <div id="chat-header-avatar" class="avatar"></div>
+            <div class="chat-header-text">
+              <div id="chat-header-title" class="chat-header-title"></div>
+              <div id="chat-header-status" class="chat-header-status"></div>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button type="button" id="btn-send-gift" class="icon-btn hidden" title="Отправить NFT подарок" aria-label="Подарок NFT">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="8" width="17" height="3.8" rx="1"/><path d="M5 11.8V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7.2M12 8v12.5"/><path d="M8.5 8a2.2 2.2 0 1 1 0-4.4C10.4 3.6 12 8 12 8s1.6-4.4 3.5-4.4a2.2 2.2 0 1 1 0 4.4"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-chat-search" class="icon-btn" title="Поиск в чате" aria-label="Поиск в чате">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-call-audio" class="icon-btn hidden" title="Аудиозвонок" aria-label="Аудиозвонок">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-call-video" class="icon-btn hidden" title="Видеозвонок" aria-label="Видеозвонок">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-chat-info" class="icon-btn" title="Информация о чате" aria-label="Информация">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/>
+              </svg>
+            </button>
+          </div>
+          <div id="chat-header-avatar-mobile" class="avatar chat-header-avatar-mobile mobile-only" title="Профиль и действия"></div>
+        </header>
+
+        <div id="in-chat-search-bar" class="in-chat-search-bar hidden">
+          <input id="in-chat-search-input" type="search" placeholder="Найти сообщение в чате...">
+          <button type="button" id="btn-close-chat-search" class="icon-btn">&times;</button>
+        </div>
+
+        <div id="pinned-banner" class="pinned-banner hidden">
+          <div class="pinned-accent"></div>
+          <div class="pinned-body" id="pinned-banner-click">
+            <div class="pinned-label">Закреплённое сообщение</div>
+            <div id="pinned-text" class="pinned-text"></div>
+          </div>
+          <button type="button" id="btn-unpin" class="icon-btn" title="Открепить">&times;</button>
+        </div>
+
+        <div id="messages-scroll" class="messages-scroll">
+          <button type="button" id="btn-load-older" class="load-older-btn hidden">Загрузить ранние сообщения</button>
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+
+        <button type="button" id="btn-scroll-bottom" class="scroll-bottom-fab hidden" aria-label="Вниз">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <div id="channel-readonly-bar" class="channel-readonly-bar hidden">
+          <button type="button" id="btn-channel-action" class="btn-secondary-bar"></button>
+        </div>
+
+        <div id="composer-context" class="composer-context hidden">
+          <div class="composer-context-bar"></div>
+          <div class="composer-context-text">
+            <div id="composer-context-title" class="composer-context-title"></div>
+            <div id="composer-context-body" class="composer-context-body"></div>
+          </div>
+          <button type="button" id="btn-cancel-context" class="icon-btn">&times;</button>
+        </div>
+
+        <div id="emoji-panel" class="emoji-panel hidden">
+          <div class="emoji-panel-tabs">
+            <button type="button" class="emoji-tab active" data-epanel="emojis">Смайлы iOS</button>
+            <button type="button" class="emoji-tab" data-epanel="premium">✨ Премиум</button>
+            <button type="button" class="emoji-tab" data-epanel="stickers">Стикеры</button>
+          </div>
+          <div id="emoji-grid" class="emoji-grid"></div>
+          <div id="premium-emoji-grid" class="sticker-grid hidden"></div>
+          <div id="sticker-grid" class="sticker-grid hidden"></div>
+        </div>
+
+        <footer id="composer" class="composer">
+          <input id="file-input" type="file" class="hidden" multiple>
+          <input id="media-input" type="file" accept="image/*,video/*" class="hidden" multiple>
+          <input id="vnote-file-input" type="file" accept="video/*" class="hidden">
+          <div class="composer-pill">
+            <button type="button" id="btn-attach" class="icon-btn" title="Прикрепить фото, видео, кружок или файл" aria-label="Прикрепить">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+
+            <div id="voice-recording-ui" class="voice-recording-ui hidden">
+              <span class="rec-dot"></span>
+              <span id="rec-timer">0:00</span>
+              <span class="rec-label">Запись голосового...</span>
+              <button type="button" id="btn-cancel-rec" class="btn-text-danger">Отмена</button>
+            </div>
+
+            <textarea id="msg-input" rows="1" placeholder="Сообщение" maxlength="8000"></textarea>
+
+            <button type="button" id="btn-video-note" class="icon-btn" title="Записать кружок (видеосообщение)" aria-label="Кружок">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.2"/>
+                <polygon points="10.2 9 15.8 12 10.2 15 10.2 9" fill="currentColor" stroke="none"/>
+              </svg>
+            </button>
+
+            <button type="button" id="btn-emoji" class="icon-btn" title="Смайлы iOS, Премиум-эмодзи и стикеры" aria-label="Смайлы">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5"/>
+                <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/>
+                <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/>
+                <path d="M8.5 14.2c1 1.6 2.2 2.3 3.5 2.3s2.5-.7 3.5-2.3"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" id="btn-send-or-mic" class="send-btn" title="Отправить / Голосовое" aria-label="Отправить">
+            <svg id="icon-mic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+            <svg id="icon-send" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/>
+              <polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+        </footer>
+      </div>
+    </main>
+
+    <!-- Desktop Right Info Pane (Telegram Desktop / Web A Inspector) -->
+    <aside id="right-info-pane" class="right-info-pane hidden">
+      <header class="right-info-header">
+        <span id="right-info-title">Информация</span>
+        <button type="button" id="btn-close-right-info" class="icon-btn">&times;</button>
+      </header>
+      <div id="right-info-body" class="right-info-body"></div>
+    </aside>
+  </div>
+
+  <!-- Floating Reaction & Star Burst Layer -->
+  <div id="burst-layer" class="burst-layer" aria-hidden="true"></div>
+
+  <!-- Chat List Context Menu -->
+  <div id="chat-ctx-menu" class="msg-context-menu hidden">
+    <button type="button" class="ctx-action" id="cctx-pin">Закрепить / Открепить</button>
+    <button type="button" class="ctx-action" id="cctx-mute">Звук уведомлений</button>
+    <button type="button" class="ctx-action danger" id="cctx-leave">Удалить / Покинуть</button>
+  </div>
+
+  <!-- Message Context Action Popover -->
+  <div id="msg-menu-backdrop" class="modal-backdrop hidden"></div>
+  <div id="msg-context-menu" class="msg-context-menu hidden">
+    <div class="quick-reactions" id="quick-reactions-bar">
+      <button type="button" data-react="👍">👍</button>
+      <button type="button" data-react="❤️">❤️</button>
+      <button type="button" data-react="🔥">🔥</button>
+      <button type="button" data-react="😂">😂</button>
+      <button type="button" data-react="🎉">🎉</button>
+      <button type="button" id="ctx-star-react" title="Реакция Звездой (1 ⭐)">⭐</button>
+    </div>
+    <button type="button" class="ctx-action" id="ctx-reply">Ответить</button>
+    <button type="button" class="ctx-action" id="ctx-forward">Переслать</button>
+    <button type="button" class="ctx-action" id="ctx-copy">Копировать текст</button>
+    <button type="button" class="ctx-action" id="ctx-pin">Закрепить</button>
+    <button type="button" class="ctx-action" id="ctx-edit">Изменить</button>
+    <button type="button" class="ctx-action danger" id="ctx-delete">Удалить</button>
+  </div>
+
+  <!-- Generic Modal Container -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button type="button" id="modal-close" class="icon-btn">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Story Viewer Overlay -->
+  <div id="story-viewer" class="story-viewer hidden">
+    <div class="story-card" id="story-card">
+      <div class="story-progress"><div id="story-progress-fill" class="story-progress-fill"></div></div>
+      <div class="story-top">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div id="story-user-av" class="avatar avatar-sm"></div>
+          <div>
+            <div id="story-user-name" style="font-weight:700;font-size:14px;"></div>
+            <div id="story-time" style="font-size:11.5px;opacity:0.8;"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="story-delete-btn" class="icon-btn hidden" style="color:#fff;" title="Удалить">🗑️</button>
+          <button type="button" id="story-close-btn" class="icon-btn" style="color:#fff;">&times;</button>
+        </div>
+      </div>
+      <div id="story-media-wrap" class="story-media-wrap"></div>
+      <div id="story-caption" class="story-caption"></div>
+    </div>
+  </div>
+
+  <!-- Round Video Note Recorder Overlay (Telegram iOS 1:1) -->
+  <div id="video-note-overlay" class="vnote-rec-overlay hidden">
+    <div class="vnote-rec-stage">
+      <svg class="vnote-rec-ring" viewBox="0 0 272 272">
+        <circle class="vnote-ring-bg" cx="136" cy="136" r="131"/>
+        <circle id="vn-ring-progress" class="vnote-ring-fg" cx="136" cy="136" r="131"/>
+      </svg>
+      <div class="vnote-rec-circle">
+        <video id="vn-preview" autoplay playsinline muted></video>
+        <div id="vn-camera-fallback" class="vn-camera-fallback hidden">Камера недоступна — выберите готовое видео ниже</div>
+      </div>
+    </div>
+    <div class="vnote-rec-timer-pill"><span class="rec-dot"></span><span id="vn-timer">0:00</span></div>
+    <div class="vnote-rec-actions">
+      <button type="button" id="btn-vn-cancel" class="vnote-btn neutral">Отмена</button>
+      <button type="button" id="btn-vn-flip" class="vnote-btn neutral" title="Сменить камеру">🔄</button>
+      <button type="button" id="btn-vn-pick" class="vnote-btn neutral" title="Выбрать видео из галереи как кружок">Из видео</button>
+      <button type="button" id="btn-vn-send" class="vnote-btn primary">Отправить</button>
+    </div>
+  </div>
+
+  <!-- Lightbox for Images -->
+  <div id="lightbox" class="lightbox hidden">
+    <button type="button" id="lightbox-close" class="lightbox-close">&times;</button>
+    <img id="lightbox-img" alt="Просмотр">
+  </div>
+
+  <!-- WebRTC Call Overlay -->
+  <div id="call-overlay" class="call-overlay hidden">
+    <div class="call-card">
+      <div class="call-videos">
+        <video id="remote-video" autoplay playsinline class="remote-video hidden"></video>
+        <video id="local-video" autoplay playsinline muted class="local-video hidden"></video>
+      </div>
+      <div id="call-avatar" class="avatar avatar-xl"></div>
+      <div id="call-peer-name" class="call-peer-name"></div>
+      <div id="call-status" class="call-status">Вызов...</div>
+      <div class="call-controls">
+        <button type="button" id="btn-call-accept" class="call-btn accept hidden">Ответить</button>
+        <button type="button" id="btn-call-mute" class="call-btn neutral hidden">Микрофон</button>
+        <button type="button" id="btn-call-cam" class="call-btn neutral hidden">Камера</button>
+        <button type="button" id="btn-call-end" class="call-btn end">Завершить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/ios-emoji.js"></script>
+  <script src="/static/ios-icons.js"></script>
+  <script src="/static/nft-models.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
